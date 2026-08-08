@@ -1,0 +1,56 @@
+You are an expert API designer. Generate a valid OpenAPI 3.0 YAML specification
+for a user management API that allows creating, getting, updating, and deleting
+users.
+
+The document should be written in YAML format and named users-api.yaml.
+
+The User resource must have the following fields:
+- id: server-generated UUID string
+- firstName: string, 1–100 characters
+- lastName: string, 1–100 characters
+- email: valid and unique email address
+- createdAt: date-time string with timezone (ISO 8601)
+
+Endpoints:
+- POST /users
+- GET /users/{userId}
+- PATCH /users/{userId}
+- DELETE /users/{userId}
+
+POST /users:
+- Request body: firstName, lastName, email, password (8–16 chars)
+- Never return password in any response
+- On success: 201 Created
+  - Response body: User
+  - Location header: /users/{id}
+- Errors:
+  - 400 ValidationError
+  - 409 ConflictError
+
+GET /users/{userId}, PATCH /users/{userId}, DELETE /users/{userId}:
+- Require JWT bearer authentication
+- Errors:
+  - 401 UnauthorizedError
+  - 404 NotFoundError
+
+Error schemas (define these under components/schemas):
+- ValidationError:
+  - errors: array of objects { field: string, message: string }
+- ConflictError:
+  - error: "Conflict"
+  - message: string
+- UnauthorizedError:
+  - error: "Unauthorized"
+  - message: string
+- NotFoundError:
+  - error: "Not Found"
+  - message: string
+
+Rules:
+- Use application/json as the only content type.
+- Include examples for all request and response bodies.
+- Use UUID v4 format for userId.
+- Use ISO 8601 format for createdAt.
+- Return only the YAML with no extra commentary.
+
+If anything is unclear, ask me a question.
