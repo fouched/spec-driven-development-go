@@ -12,7 +12,7 @@ Architecture and tech stack:
 - User profile data must be stored and retrieved directly from Cognito.
 - Build tool: Go modules (go mod)
 - AWS SDK: AWS SDK for Go v2
-- Deployment: a SINGLE Lambda function handling all Users API operations (POST, GET, PATCH, DELETE) via internal routing that must use the latest version of chi.
+- Deployment: a SINGLE Lambda function handling all Users API operations (POST, GET, PATCH, DELETE) via internal routing. Use a minimal internal dispatcher based on HTTP method + path. Do NOT use chi, gorilla/mux, echo, fiber, or any external router.
 
 Architectural constraints:
 - Use a strict Vertical Slice Architecture (VSA) INSIDE the Lambda.
