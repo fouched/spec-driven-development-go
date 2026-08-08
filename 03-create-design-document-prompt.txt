@@ -1,0 +1,134 @@
+Using the attached OpenAPI specification (users-api.yaml) and requirements document (requirements.md),
+generate a technical design document named design.md for the Users API.
+
+Architecture and tech stack:
+- Runtime: AWS Lambda using the Go runtime (provided.al2023)
+- Language: Go (idiomatic, minimal architecture)
+- Infrastructure as code: AWS SAM (Serverless Application Model)
+- API layer: Amazon API Gateway (HTTP API)
+- Authentication: Amazon Cognito User Pool with a JWT authorizer on API Gateway
+- Data storage: Amazon Cognito is the ONLY system of record for user details.
+- No separate database is allowed.
+- User profile data must be stored and retrieved directly from Cognito.
+- Build tool: Go modules (go mod)
+- AWS SDK: AWS SDK for Go v2
+- Deployment: a SINGLE Lambda function handling all Users API operations (POST, GET, PATCH, DELETE) via internal routing that must use the latest version of chi.
+
+Architectural constraints:
+- Use a strict Vertical Slice Architecture (VSA) INSIDE the Lambda.
+- Do NOT introduce a service layer.
+- Do NOT introduce a repository abstraction.
+- Do NOT introduce global DTOs or validators.
+- Each slice (create, get, update, delete) must own:
+  - its handler logic
+  - its request/response DTOs
+  - its validation rules
+  - its Cognito integration logic
+  - its business rules
+  - its slice-local error types
+  - its tests
+- Shared code is allowed ONLY for:
+  - AWS SDK client initialization
+  - HTTP response helpers
+  - logging helpers
+  - router/dispatcher that maps method + path to slice handlers
+
+Additional constraints:
+- All CRUD operations for users must be implemented using Cognito Admin APIs.
+- The API behavior, endpoints, request/response shapes, and error codes MUST strictly follow the OpenAPI spec and requirements.
+- Do NOT invent any endpoints, fields, or behaviours that are not in the OpenAPI spec or requirements document.
+
+The technical design document must cover at least the following sections:
+
+0. Overview
+   - Briefly summarize the API based on the OpenAPI spec and requirements.
+   - List all endpoints and their HTTP methods and status codes.
+   - Describe at a high level how API Gateway, the single Lambda, and Cognito interact.
+
+1. Project structure
+   - Describe the Go module layout.
+   - Show the full project folder structure, including:
+     - cmd/users/main.go (single Lambda entrypoint)
+     - internal/router (request routing based on method + path)
+     - internal/users/create, internal/users/get, internal/users/update, internal/users/delete (vertical slices)
+     - internal/shared (AWS client, HTTP helpers, logging)
+   - For each package, describe its responsibilities.
+
+2. SAM template design
+   - Describe the resources needed in template.yaml:
+     - A single AWS::Serverless::Function for the Users API.
+     - API Gateway HTTP API, routes, integrations, and stage.
+     - Cognito User Pool (or assumption of existing pool).
+     - Cognito JWT authorizer configuration (issuer, audience, token source).
+     - IAM roles and policies used by the Lambda function.
+   - Explain how each route (POST /users, GET/PATCH/DELETE /users/{userId}) is wired to the single Lambda and JWT authorizer.
+
+3. Router and handler design
+   - Describe how the Lambda handler inspects the API Gateway event (method + path) and dispatches to the correct slice.
+   - For each slice (create, get, update, delete), describe:
+     - Input (API Gateway event) and output (status code, headers, body).
+     - How it performs request parsing and validation.
+     - How it maps slice results and errors to HTTP responses matching the OpenAPI spec (including Location header on 201).
+
+4. Business rule design (per slice)
+   - For each operation (createUser, getUserById, updateUser, deleteUser), describe:
+     - Its purpose.
+     - The business rules it enforces (conflict detection, validation coordination, not-found handling).
+     - How it uses Cognito via slice-local functions (no shared repository abstraction).
+
+5. Cognito integration design
+   - For each slice, map the operation to Cognito Admin APIs:
+     - createUser -> AdminCreateUser + AdminSetUserPassword
+     - getUser -> AdminGetUser
+     - updateUser -> AdminUpdateUserAttributes
+     - deleteUser -> AdminDeleteUser
+   - Describe how Cognito attributes map to API models:
+     - User.id vs Cognito username/UUID
+     - firstName, lastName, email vs Cognito attributes
+     - createdAt vs Cognito user create date
+   - Explain how Cognito errors (user exists, user not found, validation issues, unauthorized) are translated into slice-local errors.
+
+6. Error handling strategy
+   - Define small, slice-local error types (e.g., ValidationError, ConflictError, NotFoundError, UnauthorizedError).
+   - Map each error type to:
+     - HTTP status code
+     - Error response payload (ValidationError, ConflictError, UnauthorizedError, NotFoundError) as defined in the OpenAPI spec.
+   - Include a mapping table from error type to status code and response schema.
+
+7. Input validation strategy
+   - Describe how each slice validates its inputs:
+     - field lengths, required fields, email format, password constraints.
+   - Explain how validation failures are converted into the ValidationError schema (errors array with field + message).
+
+8. Security and authorization
+   - Describe the JWT authorizer configuration in API Gateway:
+     - token source, issuer, audience.
+   - Explain which endpoints are public vs protected.
+   - Clarify how 401 responses are generated by API Gateway vs Lambda.
+
+9. IAM roles
+   - Describe the least-privilege IAM policy for the Lambda execution role.
+   - List the specific Cognito actions required and scope them to the correct User Pool.
+
+10. Non-functional aspects
+   - Logging: what is logged (no passwords, no raw JWTs), correlation IDs, error details.
+   - Metrics and observability: key metrics (request counts, latencies, error rates).
+   - Configuration: SAM parameters and environment variables (User Pool ID, client ID, region, stage).
+
+11. Testing strategy
+   - Outline unit tests per slice (handlers, validation, Cognito error translation).
+   - Describe integration tests against a test Cognito user pool.
+   - Describe contract tests against the OpenAPI spec.
+
+12. Assumptions and open questions
+   - List assumptions not explicitly stated in the OpenAPI or requirements (e.g., using Cognito username as UUID).
+   - List open questions for the product owner or architect.
+
+13. Implementation task list for an AI coding agent
+   - Provide a numbered, step-by-step list of concrete implementation tasks.
+   - Each task should reference specific files and packages (e.g., "Create cmd/users/main.go", "Implement internal/router/router.go", "Implement internal/users/create/handler.go", etc.).
+
+If something is not clear or requires a choice of approach, document it under "Assumptions and open questions" instead of guessing.
+
+Do not invent any endpoints, fields, or behaviours that are not in the OpenAPI spec or requirements document.
+If something is not clear, please ask me a question.
