@@ -3,12 +3,20 @@ info:
   title: Users API
   version: 1.0.0
   description: User management API for creating, retrieving, updating, and deleting users
+  contact:
+    name: API Support
+    url: https://example.com/support
+    email: support@example.com
 
 servers:
   - url: http://localhost:8080/api
     description: Development server
   - url: https://api.example.com/api
     description: Production server
+
+tags:
+  - name: Users
+    description: User management operations
 
 paths:
   /users:
