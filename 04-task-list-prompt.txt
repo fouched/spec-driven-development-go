@@ -1,4 +1,5 @@
-You must generate a complete, structured implementation task list for the Users API in tasks.md.
+You must generate a complete, structured implementation task list for the Users API in tasks.md
+
 Use the following three documents as the sole source of truth:
 
 users-api.yaml (OpenAPI specification)
@@ -19,7 +20,7 @@ Use clear sections and actionable items
 
 Avoid implementation code — produce only the task list
 
-Avoid inventing behavior not present in the documents
+Avoid inventing behaviour not present in the documents
 
 Follow the OpenAPI schemas exactly
 
