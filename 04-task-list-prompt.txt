@@ -1,0 +1,30 @@
+You must generate a complete, structured implementation task list for the Users API in tasks.md.
+Use the following three documents as the sole source of truth:
+
+users-api.yaml (OpenAPI specification)
+
+requirements.md (functional, validation, auth, error rules)
+
+design.md (architecture, project structure, Cognito mapping, dispatcher model)
+
+Your output must:
+
+Derive tasks strictly from these documents
+
+Reflect the exact architecture described (vertical slices, dispatcher, shared packages)
+
+Include tasks for validation, Cognito integration, error mapping, IAM, testing, and SAM template wiring
+
+Use clear sections and actionable items
+
+Avoid implementation code — produce only the task list
+
+Avoid inventing behavior not present in the documents
+
+Follow the OpenAPI schemas exactly
+
+Follow the requirements document’s validation and error rules
+
+Follow the design document’s architectural constraints
+
+Generate a detailed, engineering‑ready task list for implementing the Users API.
