@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Users API backed by Cognito User Pool
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+  UserPoolId:
+    Type: String
+  UserPoolClientId:
+    Type: String
+  LogLevel:
+    Type: String
+    Default: INFO
+
+Resources:
+  UsersHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Stage
+      Auth:
+        Authorizers:
+          CognitoJwtAuthorizer:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPoolId}
+              audience:
+                - !Ref UserPoolClientId
+
+  UsersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: provided.al2023
+      CodeUri: .
+      Handler: bootstrap
+      MemorySize: 256
+      Timeout: 30
+      Environment:
+        Variables:
+          USER_POOL_ID: !Ref UserPoolId
+          USER_POOL_CLIENT_ID: !Ref UserPoolClientId
+          AWS_REGION: !Ref AWS::Region
+          STAGE: !Ref Stage
+          LOG_LEVEL: !Ref LogLevel
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action:
+                - cognito-idp:AdminCreateUser
+                - cognito-idp:AdminSetUserPassword
+                - cognito-idp:AdminGetUser
+                - cognito-idp:AdminUpdateUserAttributes
+                - cognito-idp:AdminDeleteUser
+                - cognito-idp:ListUsers
+              Resource: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${UserPoolId}
+      Events:
+        CreateUser:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref UsersHttpApi
+            Method: POST
+            Path: /users
+        GetUser:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref UsersHttpApi
+            Method: GET
+            Path: /users/{userId}
+            Auth:
+              Authorizer: CognitoJwtAuthorizer
+        UpdateUser:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref UsersHttpApi
+            Method: PATCH
+            Path: /users/{userId}
+            Auth:
+              Authorizer: CognitoJwtAuthorizer
+        DeleteUser:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref UsersHttpApi
+            Method: DELETE
+            Path: /users/{userId}
+            Auth:
+              Authorizer: CognitoJwtAuthorizer
+
+Outputs:
+  UsersApiUrl:
+    Value: !Sub https://${UsersHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}
+    Description: Users API base URL
+
